@@ -23,6 +23,9 @@ use Laravel\Ai\Models\Conversation;
  */
 class AIEngineerController extends Controller
 {
+    /** Judul sementara; diganti dengan pesan pertama. */
+    public const NEW_TITLE = 'Percakapan Baru';
+
     public function send(Request $request, Conversation $conversation)
     {
         abort_unless(
@@ -34,7 +37,7 @@ class AIEngineerController extends Controller
             'message' => ['required', 'string', 'max:8000'],
         ]);
 
-        if ($conversation->title === 'Percakapan Baru') {
+        if ($conversation->title === self::NEW_TITLE) {
             $conversation->update([
                 'title' => $this->generateTitle($request->input('message')),
             ]);

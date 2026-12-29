@@ -24,8 +24,12 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
+            set -e
             cd /var/www/my-app
-            git pull origin main
+            git pull --ff-only origin main
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php artisan migrate --force
             php artisan route:clear
             php artisan config:cache
+            php artisan lighthouse:clear-cache
             php artisan view:clear

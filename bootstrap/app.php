@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         //
         $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo(fn () => null); // tidak ada halaman login di backend
+        $middleware->appendToGroup('api', \App\Http\Middleware\EnsureSessionActive::class);
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);

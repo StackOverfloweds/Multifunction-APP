@@ -27,12 +27,13 @@ class StorageQuery
         if (! empty($args['search'])) {
             $search = $args['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('original_name', 'LIKE', "%{$search}%")
-                    ->orWhere('mime_type', 'LIKE', "%{$search}%");
+                // whereLike tidak membedakan huruf besar, juga di PostgreSQL.
+                $q->whereLike('original_name', "%{$search}%")
+                    ->orWhereLike('mime_type', "%{$search}%");
             });
         }
 
-        $perPage = $args['first'] ?? 15;
+        $perPage = min(max($args['first'] ?? 15, 1), 100);
         $page = $args['page'] ?? 1;
 
         $paginator = $query->latest()->paginate($perPage, ['*'], 'page', $page);

@@ -16,7 +16,7 @@ class CheckRole
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
         if (! $request->user()) {
-            return redirect()->route('login');
+            abort(401, 'Silakan login terlebih dahulu.');
         }
 
         if ($request->user()->role === 'super_admin') {
