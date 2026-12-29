@@ -135,9 +135,9 @@ class FolderMutator
             if (Storage::exists($file->file_path)) {
                 Storage::delete($file->file_path);
             }
-            $file->delete($folder);
+            $file->delete();
         }
 
-        $folder->delete($folder);
+        $folder->delete();
     }
 }

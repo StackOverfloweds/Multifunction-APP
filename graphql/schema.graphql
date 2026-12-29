@@ -1,5 +1,5 @@
-scalar Upload @scalar(class: "MLL\\GraphQLScalars\\Upload")
-scalar DateTime @scalar(class: "MLL\\GraphQLScalars\\DateTime")
+scalar Upload @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\Upload")
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
 
 enum UserRole {
     SUPER_ADMIN @enum(value: "super_admin")
@@ -28,7 +28,8 @@ type FileStorage {
     originalName: String! @rename(attribute: "original_name")
     filePath: String! @rename(attribute: "file_path")
     mimeType: String! @rename(attribute: "mime_type")
-    fileSize: Int! @rename(attribute: "file_size")
+    "Float karena Int GraphQL hanya sampai 2 GB."
+    fileSize: Float! @rename(attribute: "file_size")
     fileHash: String @rename(attribute: "file_hash")
     storageNode: String! @rename(attribute: "storage_node")
     visibility: String!
@@ -92,7 +93,7 @@ type Conversation {
 }
 
 type Query {
-    me: User @guard(with: ["api"])
+    me: User @guard(with: ["api"]) @auth(guard: "api")
 
     files(folderId: ID, search: String, page: Int, first: Int): FileStoragePaginator!
         @guard(with: ["api"])
@@ -113,9 +114,11 @@ type Query {
 
 type Mutation {
     register(username: String!, email: String, password: String!, passwordConfirmation: String!): AuthPayload
+        @throttle(maxAttempts: 10, prefix: "register")
         @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@register")
 
     login(username: String!, password: String!): AuthPayload
+        @throttle(maxAttempts: 10, prefix: "login")
         @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@login")
 
     refreshToken: AuthPayload

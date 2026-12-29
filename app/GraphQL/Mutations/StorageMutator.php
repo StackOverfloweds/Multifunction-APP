@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
 
 class StorageMutator
 {
+    /** 50.000 potongan 2 MB, sekitar 100 GB. */
+    private const MAX_CHUNKS = 50000;
+
     /**
      * Setara StorageController::storeChunk — terima 1 chunk, assemble kalau
      * semua chunk sudah lengkap. Logic byte-for-byte sama seperti aslinya.
@@ -27,7 +30,16 @@ class StorageMutator
         $filename = $args['filename'];
         $folderId = $args['folderId'] ?? null;
 
-        if ($chunkIndex >= $totalChunks) {
+        // Dipakai sebagai nama folder, jadi tidak boleh berisi garis miring atau titik.
+        if (! preg_match('/^[A-Za-z0-9_-]{8,64}$/', $uploadId)) {
+            throw new Error('uploadId tidak valid.');
+        }
+
+        if ($totalChunks < 1 || $totalChunks > self::MAX_CHUNKS) {
+            throw new Error('Ukuran file melebihi batas.');
+        }
+
+        if ($chunkIndex < 0 || $chunkIndex >= $totalChunks) {
             throw new Error('chunkIndex harus lebih kecil dari totalChunks.');
         }
 
@@ -38,7 +50,7 @@ class StorageMutator
             }
         }
 
-        $tempDirectory = "storage/temp/{$uploadId}";
+        $tempDirectory = "storage/temp/{$user->id}/{$uploadId}";
 
         $uploadedChunk->storeAs($tempDirectory, "part_{$chunkIndex}");
 

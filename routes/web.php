@@ -3,9 +3,6 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Tampilannya ada di repo Multifunction-APP-FR.
+Route::get('/', fn () => response()->json(['name' => config('app.name'), 'status' => 'ok']));
 
-
-require __DIR__.'/auth.php';
