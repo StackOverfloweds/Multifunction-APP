@@ -13,12 +13,15 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        // Repo ini publik, jadi password tidak boleh ditulis di sini.
+        $password = env('SEED_PASSWORD') ?: throw new \RuntimeException('Isi SEED_PASSWORD di .env sebelum menjalankan seeder.');
+
         // 1. Akun Super Admin
         User::updateOrCreate(
             ['username' => 'superadmin'],
             [
                 'email' => 'superadmin@example.com',
-                'password' => Hash::make('pengenTau'),
+                'password' => Hash::make($password),
                 'role' => 'super_admin',
             ]
         );
@@ -28,7 +31,7 @@ class UserSeeder extends Seeder
             ['username' => 'admin'],
             [
                 'email' => 'admin@example.com',
-                'password' => Hash::make('pengenTau'),
+                'password' => Hash::make($password),
                 'role' => 'admin',
             ]
         );
@@ -38,7 +41,7 @@ class UserSeeder extends Seeder
             ['username' => 'user'],
             [
                 'email' => 'user@example.com',
-                'password' => Hash::make('pengenTau'),
+                'password' => Hash::make($password),
                 'role' => 'user',
             ]
         );
