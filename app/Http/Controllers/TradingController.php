@@ -31,15 +31,13 @@ class TradingController extends Controller
         if ($write && ! $bot['control']) {
             return $this->fail(403, 'Bot hanya bisa dipantau dari aplikasi ini.');
         }
-        if ($write && $request->input('mode') === 'live') {
-            return $this->fail(403, 'Mode uang sungguhan tidak bisa dinyalakan dari aplikasi ini.');
-        }
 
         try {
             $client = Http::withToken($bot['token'])->acceptJson()->withoutRedirecting()->connectTimeout(3)->timeout(7);
             $url = rtrim($bot['url'], '/')."/api/v1/{$path}";
             $answer = $write
-                ? $client->post($url, $path === 'mode' ? ['mode' => (string) $request->input('mode')] : (object) [])
+                // Kalimat konfirmasi untuk uang sungguhan diperiksa oleh bot, bukan di sini.
+                ? $client->post($url, $path === 'mode' ? array_map(strval(...), $request->only(['mode', 'confirm'])) : (object) [])
                 : $client->get($url, $request->query());
         } catch (ConnectionException) {
             return $this->fail(502, 'Bot trading tidak menjawab.');

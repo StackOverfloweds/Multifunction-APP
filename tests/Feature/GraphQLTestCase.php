@@ -13,9 +13,9 @@ abstract class GraphQLTestCase extends TestCase
     use MakesGraphQLRequests, RefreshDatabase;
 
     /** Membuat pengguna lewat login sungguhan dan mengembalikan header-nya. */
-    protected function login(string $role = 'user'): array
+    protected function login(string $role = 'user', ?string $username = null): array
     {
-        $user = User::factory()->create(['role' => $role]);
+        $user = User::factory()->create(array_filter(['role' => $role, 'username' => $username]));
         $token = $this->graphQL('mutation ($u: String!) { login(username: $u, password: "password") { token } }', ['u' => $user->username])
             ->assertGraphQLErrorFree()->json('data.login.token');
         $this->forgetSession();

@@ -12,6 +12,8 @@ type User {
     username: String!
     email: String
     role: UserRole!
+    "Boleh membuka bot trading."
+    canTrade: Boolean! @method
 }
 
 type AuthPayload {
