@@ -37,7 +37,9 @@ return [
     'trading' => [
         'url' => env('TRADING_BOT_URL'),
         'token' => env('TRADING_BOT_TOKEN'),
-        // Tombol jeda dan ganti mode. Mode uang sungguhan tetap tidak bisa dinyalakan dari sini.
+        // Satu-satunya akun yang boleh membuka bot; akunnya juga harus super admin.
+        'username' => env('TRADING_USERNAME', 'bryan'),
+        // Tombol jeda dan ganti mode, termasuk uang sungguhan. false = hanya memantau.
         'control' => (bool) env('TRADING_BOT_CONTROL', false),
     ],
 
