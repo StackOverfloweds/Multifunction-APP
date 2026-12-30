@@ -45,8 +45,8 @@ ALTER DATABASE laravel_db OWNER TO laravel_user;
   ```
 
 ### 4. Nginx FastCGI Pass Configuration
-> Repo ini sekarang hanya API (`/graphql` dan `/api`). Tampilan dan pengaturan nginx yang dipakai ada di repo
-> `Multifunction-APP-FR` (`deploy/nginx.conf`). `.env` server wajib berisi `JWT_SECRET` dan `REDIS_CLIENT=predis`;
+> Repo ini sekarang hanya API (`/graphql` dan `/api`). Pengaturan nginx yang dipakai dan peta semua layanan ada di repo
+> [multifunction-infra](https://github.com/StackOverfloweds/multifunction-infra). `.env` server wajib berisi `JWT_SECRET` dan `REDIS_CLIENT=predis`;
 > deploy berhenti sebelum mengubah apa pun bila `JWT_SECRET` atau frontend belum ada.
 
 Mengaitkan Virtual Host Nginx `/etc/nginx/sites-available/my-app` ke Socket PHP 8.5 FPM:
