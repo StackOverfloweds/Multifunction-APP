@@ -27,15 +27,25 @@ class EnsureSessionActive
             $jti = $payload->get('jti');
             $userId = $payload->get('sub');
 
+            $user = auth('api')->user();
+            if ($user && ! hash_equals($user->passwordMark(), (string) $payload->get('pwd'))) {
+                return $this->ended();
+            }
+
             if (! Redis::exists("session:user:{$userId}:{$jti}")) {
-                return response()->json([
-                    'errors' => [['message' => 'Sesi sudah berakhir, silakan login kembali.']],
-                ], 401);
+                return $this->ended();
             }
         } catch (\Throwable $e) {
             // Token tidak valid akan ditangani oleh guard auth:api sebelumnya.
         }
 
         return $next($request);
+    }
+
+    private function ended()
+    {
+        return response()->json([
+            'errors' => [['message' => 'Sesi sudah berakhir, silakan login kembali.']],
+        ], 401);
     }
 }
