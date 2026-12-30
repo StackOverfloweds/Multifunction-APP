@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AIEngineerController;
 use App\Http\Controllers\ServerMetricsController;
+use App\Http\Controllers\ServiceStatusController;
 use App\Http\Controllers\StorageController;
 use App\Http\Controllers\TradingController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,7 @@ Route::middleware('auth:api')->group(function () {
         ->name('ai-engineer.send');
 
     Route::get('/server-metrics', ServerMetricsController::class)->middleware('throttle:60,1');
+    Route::get('/services', ServiceStatusController::class)->middleware('throttle:60,1');
 
     // Bot trading (repo safe-mode). Jalurnya sama dengan API bot, jadi dashboard bot bisa memakainya langsung.
     Route::match(['get', 'post'], '/trading/api/v1/{path}', TradingController::class)
