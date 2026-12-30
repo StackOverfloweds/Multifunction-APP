@@ -43,6 +43,13 @@ class User extends Authenticatable implements JWTSubject
      {
         return $this->role === 'super_admin';
      }
+     /** Boleh membuka dan mengendalikan bot trading. */
+     public function canTrade(): bool
+     {
+        $allowed = (string) config('services.trading.username');
+
+        return $allowed !== '' && $this->isSuperAdmin() && $this->username === strtolower($allowed);
+     }
      public function isAdmin(): bool
      {
         return $this->role === 'admin';

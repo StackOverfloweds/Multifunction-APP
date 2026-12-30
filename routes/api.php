@@ -37,5 +37,5 @@ Route::middleware('auth:api')->group(function () {
     // Bot trading (repo safe-mode). Jalurnya sama dengan API bot, jadi dashboard bot bisa memakainya langsung.
     Route::match(['get', 'post'], '/trading/api/v1/{path}', TradingController::class)
         ->where('path', '[a-z]+(/[a-z]+)?')
-        ->middleware('role:super_admin');
+        ->middleware('can:trade');
 });
