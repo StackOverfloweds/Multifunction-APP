@@ -73,6 +73,12 @@ class User extends Authenticatable implements JWTSubject
     | token lama expired.
     */
 
+    /** Berubah setiap password berganti, sehingga token lama tidak berlaku lagi. */
+    public function passwordMark(): string
+    {
+        return substr(hash_hmac('sha256', (string) $this->password, config('app.key')), 0, 16);
+    }
+
     public function getJWTIdentifier()
     {
         return $this->getKey();
@@ -83,6 +89,7 @@ class User extends Authenticatable implements JWTSubject
         return [
             'role' => $this->role,
             'username' => $this->username,
+            'pwd' => $this->passwordMark(),
         ];
     }
 }

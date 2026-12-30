@@ -15,11 +15,12 @@ return [
     |
     */
 
+    // Hanya perlu bila frontend dibuka dari alamat lain, mis. npm run dev tanpa proxy.
     'paths' => ['api/*', 'graphql', 'sanctum/csrf-cookie'],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [env('FRONTEND_URL')],
+    'allowed_origins' => array_filter([env('FRONTEND_URL')]),
 
     'allowed_origins_patterns' => [],
 
