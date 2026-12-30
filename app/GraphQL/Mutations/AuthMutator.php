@@ -16,7 +16,7 @@ class AuthMutator
         return (int) config('jwt.ttl', 60) * 60;
     }
 
-    protected function buildPayload(string $token, User $user): array
+    public function buildPayload(string $token, User $user): array
     {
         return [
             'token' => $token,
@@ -30,7 +30,7 @@ class AuthMutator
      * Simpan metadata sesi ke Redis supaya token bisa di-revoke kapan pun
      * (mis. saat logout, atau paksa logout dari device lain).
      */
-    protected function storeSession(string $token, User $user): void
+    public function storeSession(string $token, User $user): void
     {
         $payload = JWTAuth::setToken($token)->getPayload();
         $jti = $payload->get('jti');
@@ -107,7 +107,9 @@ class AuthMutator
         /** @var User $user */
         $user = auth('api')->user();
 
-        $newToken = JWTAuth::setToken($oldToken)->refresh();
+        // Bukan JWTAuth::refresh(), karena itu membuang claim milik aplikasi (lihat User::getJWTCustomClaims).
+        $newToken = JWTAuth::fromUser($user);
+        JWTAuth::manager()->invalidate($oldToken);
 
         // Permintaan lain yang masih memakai token lama diberi waktu untuk selesai.
         rescue(fn () => Redis::expire("session:user:{$user->id}:{$oldJti}", (int) config('jwt.blacklist_grace_period')));

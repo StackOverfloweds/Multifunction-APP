@@ -129,6 +129,23 @@ type Mutation {
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@logout")
 
+    # --- Profil ---
+    updateProfile(username: String!, email: String): User!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Mutations\\ProfileMutator@update")
+
+    "Mengakhiri sesi di perangkat lain; token baru untuk sesi ini ikut dikembalikan."
+    updatePassword(currentPassword: String!, password: String!, passwordConfirmation: String!): AuthPayload!
+        @guard(with: ["api"])
+        @throttle(maxAttempts: 10, prefix: "password")
+        @field(resolver: "App\\GraphQL\\Mutations\\ProfileMutator@password")
+
+    "Menghapus akun beserta file, folder, dan percakapannya."
+    deleteAccount(password: String!): Boolean!
+        @guard(with: ["api"])
+        @throttle(maxAttempts: 10, prefix: "password")
+        @field(resolver: "App\\GraphQL\\Mutations\\ProfileMutator@delete")
+
     # --- Folder (setara FolderController) ---
     createFolder(name: String!, parentId: ID): Folder!
         @guard(with: ["api"])
