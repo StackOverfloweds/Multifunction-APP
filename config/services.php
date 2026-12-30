@@ -34,5 +34,11 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'trading' => [
+        'url' => env('TRADING_BOT_URL'),
+        'token' => env('TRADING_BOT_TOKEN'),
+        // Tombol jeda dan ganti mode. Mode uang sungguhan tetap tidak bisa dinyalakan dari sini.
+        'control' => (bool) env('TRADING_BOT_CONTROL', false),
+    ],
 
 ];

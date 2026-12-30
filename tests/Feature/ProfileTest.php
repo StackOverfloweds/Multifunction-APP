@@ -2,98 +2,81 @@
 
 namespace Tests\Feature;
 
+use App\Models\FileStorage;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Storage;
 
-class ProfileTest extends TestCase
+class ProfileTest extends GraphQLTestCase
 {
-    use RefreshDatabase;
+    private const UPDATE = 'mutation ($u: String!, $e: String) { updateProfile(username: $u, email: $e) { username email } }';
 
-    public function test_profile_page_is_displayed(): void
+    private const PASSWORD = 'mutation ($c: String!, $p: String!, $k: String!) { updatePassword(currentPassword: $c, password: $p, passwordConfirmation: $k) { token } }';
+
+    private const DELETE = 'mutation ($p: String!) { deleteAccount(password: $p) }';
+
+    public function test_profile_can_be_changed(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->get('/profile');
-
-        $response->assertOk();
+        [, $headers] = $this->login();
+        $this->ask(self::UPDATE, ['u' => 'Budi_Baru', 'e' => 'Budi@Example.com'], $headers)
+            ->assertJsonPath('data.updateProfile', ['username' => 'budi_baru', 'email' => 'budi@example.com']);
+        $this->ask(self::UPDATE, ['u' => 'budi_baru', 'e' => ''], $headers)->assertJsonPath('data.updateProfile.email', null);
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_username_of_someone_else_is_refused(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
-
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        User::factory()->create(['username' => 'ani']);
+        [$user, $headers] = $this->login();
+        $this->ask(self::UPDATE, ['u' => 'ANI'], $headers)->assertGraphQLErrorMessage('Username sudah dipakai.');
+        $this->assertSame($user->username, $user->fresh()->username);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    public function test_changing_password_ends_other_sessions(): void
     {
-        $user = User::factory()->create();
+        [$user, $headers] = $this->login();
+        $this->ask(self::PASSWORD, ['c' => 'salah', 'p' => 'sandi-baru-1', 'k' => 'sandi-baru-1'], $headers)
+            ->assertGraphQLErrorMessage('Password saat ini salah.');
+        $this->ask(self::PASSWORD, ['c' => 'password', 'p' => 'sandi-baru-1', 'k' => 'beda'], $headers)
+            ->assertGraphQLErrorMessage('Konfirmasi password tidak sama.');
 
-        $response = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
+        $token = $this->ask(self::PASSWORD, ['c' => 'password', 'p' => 'sandi-baru-1', 'k' => 'sandi-baru-1'], $headers)
+            ->assertGraphQLErrorFree()->json('data.updatePassword.token');
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $this->ask('{ me { id } }', [], $headers)->assertStatus(401);
+        $this->forgetSession();
+        $this->getJson('/api/server-metrics', $headers)->assertStatus(401);
+        $new = ['Authorization' => "Bearer {$token}"];
+        $this->ask('{ me { id } }', [], $new)->assertJsonPath('data.me.id', $user->id);
+        // Pembaruan sesi setelahnya tetap berlaku.
+        $next = $this->ask('mutation { refreshToken { token } }', [], $new)->json('data.refreshToken.token');
+        $this->ask('{ me { id } }', [], ['Authorization' => "Bearer {$next}"])->assertJsonPath('data.me.id', $user->id);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_deleting_account_removes_only_its_own_data(): void
     {
-        $user = User::factory()->create();
+        Storage::fake();
+        $other = User::factory()->create();
+        [$user, $headers] = $this->login();
+        foreach ([$user, $other] as $owner) {
+            Storage::put("uploads/{$owner->id}", 'isi');
+            FileStorage::create(['user_id' => $owner->id, 'original_name' => 'a', 'file_path' => "uploads/{$owner->id}",
+                'mime_type' => 'text/plain', 'file_size' => 3, 'storage_node' => 'node-1']);
+        }
+        $this->ask('mutation { startConversation { id } }', [], $headers);
 
-        $response = $this
-            ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
-            ]);
+        $this->ask(self::DELETE, ['p' => 'salah'], $headers)->assertGraphQLErrorMessage('Password saat ini salah.');
+        $this->ask(self::DELETE, ['p' => 'password'], $headers)->assertJsonPath('data.deleteAccount', true);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
-
-        $this->assertGuest();
         $this->assertNull($user->fresh());
+        $this->assertDatabaseCount('agent_conversations', 0);
+        $this->assertSame([$other->id], FileStorage::pluck('user_id')->all());
+        Storage::assertMissing("uploads/{$user->id}");
+        Storage::assertExists("uploads/{$other->id}");
     }
 
-    public function test_correct_password_must_be_provided_to_delete_account(): void
+    public function test_last_super_admin_cannot_be_deleted(): void
     {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
-
+        [$user, $headers] = $this->login('super_admin');
+        $this->ask(self::DELETE, ['p' => 'password'], $headers)->assertGraphQLErrorMessage('Super admin terakhir tidak bisa dihapus.');
         $this->assertNotNull($user->fresh());
     }
 }

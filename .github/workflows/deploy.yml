@@ -24,8 +24,16 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
+            set -e
             cd /var/www/my-app
-            git pull origin main
+            # Backend ini tidak punya tampilan. Berhenti sebelum mengubah apa pun bila server belum siap.
+            test -f /var/www/multifunction-fr/index.html || { echo "Frontend belum dipasang."; exit 1; }
+            grep -qE '^JWT_SECRET=.{32,}' .env || { echo "JWT_SECRET belum diisi di .env server."; exit 1; }
+            git pull --ff-only origin main
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php artisan config:clear
+            php artisan migrate --force
             php artisan route:clear
             php artisan config:cache
+            php artisan lighthouse:clear-cache
             php artisan view:clear
