@@ -6,6 +6,9 @@ on:
     branches: [staging]
 
 jobs:
+  kontrak:
+    uses: StackOverfloweds/multifunction-infra/.github/workflows/kontrak.yml@staging
+
   test:
     runs-on: ubuntu-latest
     services:
