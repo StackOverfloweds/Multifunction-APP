@@ -20,13 +20,15 @@ class PortfolioTest extends TestCase
     {
         return ['name' => $name, 'description' => " tentang {$name} ", 'isPrivate' => $private, 'url' => "https://github.com/saya/{$name}",
             'homepageUrl' => $home, 'createdAt' => $created, 'pushedAt' => '2027-01-01T00:00:00Z',
-            'languages' => ['nodes' => [['name' => 'Go', 'color' => '#00ADD8']]],
+            'languages' => ['totalSize' => 400, 'edges' => [['size' => 300, 'node' => ['name' => 'Go', 'color' => '#00ADD8']]]],
             'repositoryTopics' => ['nodes' => array_map(fn ($t) => ['topic' => ['name' => $t]], $topics)]];
     }
 
     private function answer(array $pinned, array $private = []): array
     {
         return ['data' => ['viewer' => ['login' => 'saya', 'name' => null, 'avatarUrl' => 'https://a/b.png', 'url' => 'https://github.com/saya',
+            'createdAt' => '2023-06-10T00:00:00Z', 'publicRepositories' => ['totalCount' => 28], 'contributionsCollection' => ['contributionCalendar' => [
+                'totalContributions' => 7, 'weeks' => [['contributionDays' => [['date' => '2026-01-03', 'contributionCount' => 2]]], ['contributionDays' => [['date' => '2026-01-04', 'contributionCount' => 5]]]]]],
             'pinnedItems' => ['nodes' => $pinned], 'repositories' => ['nodes' => $private]]]];
     }
 
@@ -41,6 +43,8 @@ class PortfolioTest extends TestCase
         $this->assertSame(['andalan', 'lama', 'aneh'], array_column($response->json('projects'), 'name'));
         $response->assertJsonPath('projects.0.private', true)->assertJsonPath('projects.0.url', null)
             ->assertJsonPath('projects.1.url', 'https://github.com/saya/lama')->assertJsonPath('projects.1.homepage', 'https://contoh.test')
+            ->assertJsonPath('projects.1.languages', [['name' => 'Go', 'color' => '#00ADD8', 'share' => 0.75]])
+            ->assertJsonPath('profile.public_repos', 28)->assertJsonPath('activity', ['total' => 7, 'from' => '2026-01-03', 'days' => [2, 5]])
             ->assertJsonPath('projects.1.description', 'tentang lama')->assertJsonPath('projects.2.homepage', null);
         $this->assertStringNotContainsString('klien-rahasia', $response->getContent());
         $this->assertStringNotContainsString('saya/andalan', $response->getContent());
