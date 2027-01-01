@@ -174,16 +174,18 @@ type Mutation {
         @field(resolver: "App\\GraphQL\\Mutations\\ProfileMutator@delete")
 
     # --- Kelola pengguna ---
-    createUser(username: String!, email: String, role: UserRole!, password: String!): ManagedUser!
+    "myPassword = password admin yang sedang login, wajib bila perannya bukan USER."
+    createUser(username: String!, email: String, role: UserRole!, password: String!, myPassword: String): ManagedUser!
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@create")
 
-    updateUser(id: ID!, username: String!, email: String, role: UserRole!): ManagedUser!
+    "myPassword wajib bila perannya berubah."
+    updateUser(id: ID!, username: String!, email: String, role: UserRole!, myPassword: String): ManagedUser!
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@update")
 
-    "Mengakhiri semua sesi pengguna itu."
-    resetUserPassword(id: ID!, password: String!): ManagedUser!
+    "Mengakhiri semua sesi pengguna itu. myPassword wajib diisi."
+    resetUserPassword(id: ID!, password: String!, myPassword: String): ManagedUser!
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@password")
 
@@ -195,7 +197,6 @@ type Mutation {
     "Menghapus akun beserta datanya. password = password admin yang sedang login."
     deleteUser(id: ID!, password: String!): Boolean!
         @guard(with: ["api"])
-        @throttle(maxAttempts: 10, prefix: "password")
         @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@delete")
 
     # --- Folder (setara FolderController) ---
