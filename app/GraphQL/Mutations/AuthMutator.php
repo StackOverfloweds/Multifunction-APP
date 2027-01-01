@@ -44,6 +44,11 @@ class AuthMutator
         ));
     }
 
+    public function register(): never
+    {
+        throw new Error('Pendaftaran ditutup. Minta admin membuatkan akun.');
+    }
+
     public function login($_, array $args): array
     {
         $credentials = [
