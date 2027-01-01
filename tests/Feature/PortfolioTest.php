@@ -16,28 +16,29 @@ class PortfolioTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    private function repo(string $name, string $created, bool $private = false, array $topics = [], string $home = ''): array
+    private function repo(string $name, string $created, bool $private = false, string $home = ''): array
     {
         return ['name' => $name, 'description' => " tentang {$name} ", 'isPrivate' => $private, 'url' => "https://github.com/saya/{$name}",
             'homepageUrl' => $home, 'createdAt' => $created, 'pushedAt' => '2027-01-01T00:00:00Z',
-            'languages' => ['totalSize' => 400, 'edges' => [['size' => 300, 'node' => ['name' => 'Go', 'color' => '#00ADD8']]]],
-            'repositoryTopics' => ['nodes' => array_map(fn ($t) => ['topic' => ['name' => $t]], $topics)]];
+            'languages' => ['totalSize' => 400, 'edges' => [['size' => 300, 'node' => ['name' => 'Go', 'color' => '#00ADD8']]]]];
     }
 
-    private function answer(array $pinned, array $private = []): array
+    private function answer(array $starred): array
     {
         return ['data' => ['viewer' => ['login' => 'saya', 'name' => null, 'avatarUrl' => 'https://a/b.png', 'url' => 'https://github.com/saya',
             'createdAt' => '2023-06-10T00:00:00Z', 'publicRepositories' => ['totalCount' => 28], 'contributionsCollection' => ['contributionCalendar' => [
                 'totalContributions' => 7, 'weeks' => [['contributionDays' => [['date' => '2026-01-03', 'contributionCount' => 2]]], ['contributionDays' => [['date' => '2026-01-04', 'contributionCount' => 5]]]]]],
-            'pinnedItems' => ['nodes' => $pinned], 'repositories' => ['nodes' => $private]]]];
+            'starredRepositories' => ['nodes' => $starred]]]];
     }
 
-    public function test_shows_pinned_and_marked_private_repos_only(): void
+    public function test_shows_starred_repos_without_linking_private_code(): void
     {
-        Http::fake(['api.github.com/*' => Http::response($this->answer(
-            [$this->repo('lama', '2024-01-01T00:00:00Z', home: 'https://contoh.test'), $this->repo('aneh', '2023-01-01T00:00:00Z', home: 'javascript:alert(1)')],
-            [$this->repo('klien-rahasia', '2026-06-01T00:00:00Z', true, ['laravel']), $this->repo('andalan', '2026-01-01T00:00:00Z', true, ['portfolio'])],
-        ))]);
+        Http::fake(['api.github.com/*' => Http::response($this->answer([
+            $this->repo('andalan', '2024-06-01T00:00:00Z', true),
+            $this->repo('Saya', '2024-01-01T00:00:00Z'),
+            $this->repo('lama', '2026-01-01T00:00:00Z', home: 'https://contoh.test'),
+            $this->repo('aneh', '2023-01-01T00:00:00Z', home: 'javascript:alert(1)'),
+        ]))]);
 
         $response = $this->getJson('/api/portfolio')->assertOk()->assertJsonPath('profile.name', 'saya');
         $this->assertSame(['andalan', 'lama', 'aneh'], array_column($response->json('projects'), 'name'));
@@ -46,7 +47,8 @@ class PortfolioTest extends TestCase
             ->assertJsonPath('projects.1.languages', [['name' => 'Go', 'color' => '#00ADD8', 'share' => 0.75]])
             ->assertJsonPath('profile.public_repos', 28)->assertJsonPath('activity', ['total' => 7, 'from' => '2026-01-03', 'days' => [2, 5]])
             ->assertJsonPath('projects.1.description', 'tentang lama')->assertJsonPath('projects.2.homepage', null);
-        $this->assertStringNotContainsString('klien-rahasia', $response->getContent());
+        // Hanya repo milik sendiri yang diminta; bintang pada repo orang lain tidak ikut.
+        Http::assertSent(fn ($request) => str_contains($request['query'], 'starredRepositories(ownedByViewer: true'));
         $this->assertStringNotContainsString('saya/andalan', $response->getContent());
         $this->assertStringNotContainsString('token-uji', $response->getContent());
     }
