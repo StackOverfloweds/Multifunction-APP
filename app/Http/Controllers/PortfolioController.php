@@ -25,7 +25,9 @@ class PortfolioController extends Controller
     private const QUERY = <<<'GRAPHQL'
         query {
           viewer {
-            login name avatarUrl(size: 192) url
+            login name avatarUrl(size: 192) url createdAt
+            publicRepositories: repositories(privacy: PUBLIC, ownerAffiliations: [OWNER]) { totalCount }
+            contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } }
             pinnedItems(first: 6, types: [REPOSITORY]) { nodes { ...project } }
             repositories(first: 100, privacy: PRIVATE, ownerAffiliations: [OWNER], orderBy: {field: PUSHED_AT, direction: DESC}) {
               nodes { ...project repositoryTopics(first: 20) { nodes { topic { name } } } }
@@ -34,7 +36,7 @@ class PortfolioController extends Controller
         }
         fragment project on Repository {
           name description isPrivate url homepageUrl createdAt pushedAt
-          languages(first: 4, orderBy: {field: SIZE, direction: DESC}) { nodes { name color } }
+          languages(first: 4, orderBy: {field: SIZE, direction: DESC}) { totalSize edges { size node { name color } } }
         }
         GRAPHQL;
 
@@ -74,9 +76,21 @@ class PortfolioController extends Controller
         usort($projects, fn (array $a, array $b) => $b['created_at'] <=> $a['created_at']);
 
         return [
-            'profile' => ['name' => $viewer['name'] ?: $viewer['login'], 'login' => $viewer['login'], 'avatar' => $viewer['avatarUrl'], 'url' => $viewer['url']],
+            'profile' => [
+                'name' => $viewer['name'] ?: $viewer['login'], 'login' => $viewer['login'], 'avatar' => $viewer['avatarUrl'], 'url' => $viewer['url'],
+                'since' => $viewer['createdAt'], 'public_repos' => $viewer['publicRepositories']['totalCount'],
+            ],
+            'activity' => $this->activity($viewer['contributionsCollection']['contributionCalendar']),
             'projects' => $projects,
         ];
+    }
+
+    /** Kontribusi setahun terakhir: satu angka per hari, berurutan sejak tanggal "from". Sama dengan yang tampil di profil GitHub. */
+    private function activity(array $calendar): ?array
+    {
+        $days = array_merge(...array_column($calendar['weeks'], 'contributionDays'));
+
+        return $days ? ['total' => $calendar['totalContributions'], 'from' => $days[0]['date'], 'days' => array_column($days, 'contributionCount')] : null;
     }
 
     private function project(array $repo): array
@@ -89,7 +103,8 @@ class PortfolioController extends Controller
             'private' => $repo['isPrivate'],
             'url' => $repo['isPrivate'] ? null : $repo['url'],
             'homepage' => preg_match('#^https?://#i', $home) ? $home : null,
-            'languages' => $repo['languages']['nodes'],
+            // share: porsi dari seluruh kode repo, 0 sampai 1.
+            'languages' => array_map(fn (array $edge) => [...$edge['node'], 'share' => round($edge['size'] / max(1, $repo['languages']['totalSize']), 3)], $repo['languages']['edges']),
             'created_at' => $repo['createdAt'],
             'updated_at' => $repo['pushedAt'],
         ];
