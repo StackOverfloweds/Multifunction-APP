@@ -92,9 +92,9 @@ location ~ \.php$ {
 
 `GET /api/portfolio` terbuka untuk umum dan mengikuti GitHub paling lambat 5 menit:
 
-- repo **publik** tampil bila di-pin di profil GitHub (maksimal 6);
-- repo **private** tampil bila diberi topik `portfolio`, karena GitHub tidak mengizinkannya di-pin. Yang terlihat hanya nama,
-  deskripsi, bahasa, tanggal, dan alamat website-nya; tautan repo tidak pernah dikirim.
+- repo milik sendiri tampil bila **diberi bintang** di GitHub, dan hilang bila bintangnya dicabut. Bintang terbaru tampil lebih dulu;
+- ini juga berlaku untuk repo **private**: nama, deskripsi, bahasa, tanggal, dan alamat website-nya menjadi terlihat umum.
+  Tautan kodenya tidak pernah dikirim.
 
 Jawabannya juga memuat porsi tiap bahasa, jumlah repo publik, dan kontribusi per hari selama setahun terakhir.
 
