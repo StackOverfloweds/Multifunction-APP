@@ -85,14 +85,16 @@ class AuthMutator
         /** @var \Tymon\JWTAuth\JWTGuard $guard */
         $guard = auth('api');
 
-        $token = $guard->attempt($credentials);
-
-        if (! $token) {
+        if (! $guard->validate($credentials)) {
             throw new Error('Username atau password salah.');
         }
 
         /** @var User $user */
-        $user = $guard->user();
+        $user = $guard->getLastAttempted();
+        if ($user->isDisabled()) {
+            throw new Error('Akun ini dinonaktifkan. Hubungi admin.');
+        }
+        $token = $guard->login($user);
         $this->storeSession($token, $user);
 
         return $this->buildPayload($token, $user);

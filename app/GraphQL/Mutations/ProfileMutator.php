@@ -6,14 +6,14 @@ use App\Models\User;
 use GraphQL\Error\Error;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 /** Pengganti halaman profil versi Blade. */
 class ProfileMutator
 {
+    use ValidatesUsers;
+
     public function update($_, array $args): User
     {
         $user = $this->user();
@@ -58,22 +58,11 @@ class ProfileMutator
         $user = $this->user();
         $this->confirm($user, $args['password']);
 
-        if ($user->isSuperAdmin() && User::where('role', 'super_admin')->count() < 2) {
+        if ($user->isSuperAdmin() && User::where('role', 'super_admin')->whereNull('disabled_at')->count() < 2) {
             throw new Error('Super admin terakhir tidak bisa dihapus.');
         }
 
-        $paths = DB::transaction(function () use ($user) {
-            $paths = $user->files()->pluck('file_path')->all();
-            foreach ($user->conversations()->get() as $conversation) {
-                $conversation->messages()->delete();
-                $conversation->delete();
-            }
-            $user->delete(); // file dan folder ikut terhapus dari database
-
-            return $paths;
-        });
-        Storage::delete($paths);
-        Storage::deleteDirectory("storage/temp/{$user->id}");
+        $user->eraseFiles(DB::transaction(fn () => $user->erase()));
 
         return true;
     }
@@ -88,23 +77,5 @@ class ProfileMutator
         if (! Hash::check($password, $user->password)) {
             throw new Error('Password saat ini salah.');
         }
-    }
-
-    private function validate(array $data, array $rules): array
-    {
-        $validator = Validator::make($data, $rules, [
-            'username.required' => 'Username wajib diisi.',
-            'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, - dan _.',
-            'username.unique' => 'Username sudah dipakai.',
-            'email.email' => 'Alamat email tidak valid.',
-            'email.unique' => 'Email sudah dipakai.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'passwordConfirmation.same' => 'Konfirmasi password tidak sama.',
-        ]);
-        if ($validator->fails()) {
-            throw new Error($validator->errors()->first());
-        }
-
-        return $validator->validated();
     }
 }
