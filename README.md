@@ -90,7 +90,7 @@ location ~ \.php$ {
 
 ## 🏆 Halaman Depan
 
-`GET /api/portfolio` terbuka untuk umum dan mengikuti GitHub paling lambat 5 menit:
+`GET /api/portfolio` terbuka untuk umum dan mengikuti GitHub paling lambat sekitar 1 menit:
 
 - repo milik sendiri tampil bila **diberi bintang** di GitHub, dan hilang bila bintangnya dicabut. Bintang terbaru tampil lebih dulu;
 - ini juga berlaku untuk repo **private**: nama, deskripsi, bahasa, tanggal, dan alamat website-nya menjadi terlihat umum.
