@@ -10,11 +10,11 @@ class UserManagementTest extends GraphQLTestCase
 {
     private const LIST = 'query ($s: String, $r: UserRole) { users(search: $s, role: $r) { total data { id username role disabled filesCount manageable } } }';
 
-    private const CREATE = 'mutation ($u: String!, $e: String, $r: UserRole!, $p: String!) { createUser(username: $u, email: $e, role: $r, password: $p) { id username email role disabled filesCount manageable } }';
+    private const CREATE = 'mutation ($u: String!, $e: String, $r: UserRole!, $p: String!, $m: String) { createUser(username: $u, email: $e, role: $r, password: $p, myPassword: $m) { id username email role disabled filesCount manageable } }';
 
-    private const UPDATE = 'mutation ($id: ID!, $u: String!, $e: String, $r: UserRole!) { updateUser(id: $id, username: $u, email: $e, role: $r) { username role } }';
+    private const UPDATE = 'mutation ($id: ID!, $u: String!, $e: String, $r: UserRole!, $m: String) { updateUser(id: $id, username: $u, email: $e, role: $r, myPassword: $m) { username role } }';
 
-    private const RESET = 'mutation ($id: ID!, $p: String!) { resetUserPassword(id: $id, password: $p) { id } }';
+    private const RESET = 'mutation ($id: ID!, $p: String!, $m: String) { resetUserPassword(id: $id, password: $p, myPassword: $m) { id } }';
 
     private const ACTIVE = 'mutation ($id: ID!, $a: Boolean!) { setUserActive(id: $id, active: $a) { disabled } }';
 
@@ -100,9 +100,9 @@ class UserManagementTest extends GraphQLTestCase
     {
         [, $headers] = $this->login('super_admin');
         [$user, $theirs] = $this->login('user', 'budi');
-        $this->ask(self::UPDATE, ['id' => $user->id, 'u' => 'budi', 'r' => 'ADMIN'], $headers)->assertJsonPath('data.updateUser.role', 'ADMIN');
+        $this->ask(self::UPDATE, ['id' => $user->id, 'u' => 'budi', 'r' => 'ADMIN', 'm' => 'password'], $headers)->assertJsonPath('data.updateUser.role', 'ADMIN');
         $this->ask(self::LIST, [], $theirs)->assertGraphQLErrorFree();
-        $this->ask(self::UPDATE, ['id' => $user->id, 'u' => 'budi', 'r' => 'USER'], $headers)->assertGraphQLErrorFree();
+        $this->ask(self::UPDATE, ['id' => $user->id, 'u' => 'budi', 'r' => 'USER', 'm' => 'password'], $headers)->assertGraphQLErrorFree();
         $this->ask(self::LIST, [], $theirs)->assertGraphQLErrorMessage('Anda tidak berhak mengelola pengguna.');
     }
 
@@ -138,10 +138,34 @@ class UserManagementTest extends GraphQLTestCase
         [, $headers] = $this->login('admin');
         [$user, $theirs] = $this->login('user', 'budi');
         $this->ask(self::RESET, ['id' => $user->id, 'p' => 'pendek'], $headers)->assertGraphQLErrorMessage('Password minimal 8 karakter.');
-        $this->ask(self::RESET, ['id' => $user->id, 'p' => 'sandi-baru-1'], $headers)->assertGraphQLErrorFree();
+        $this->ask(self::RESET, ['id' => $user->id, 'p' => 'sandi-baru-1', 'm' => 'password'], $headers)->assertGraphQLErrorFree();
         $this->ask('{ me { id } }', [], $theirs)->assertStatus(401);
         $this->ask(self::LOGIN, ['u' => 'budi', 'p' => 'password'])->assertGraphQLErrorMessage('Username atau password salah.');
         $this->ask(self::LOGIN, ['u' => 'budi', 'p' => 'sandi-baru-1'])->assertGraphQLErrorFree();
+    }
+
+    public function test_a_stolen_session_cannot_take_over_accounts(): void
+    {
+        [, $headers] = $this->login('super_admin');
+        $user = User::factory()->create(['username' => 'budi']);
+        $steps = [
+            [self::RESET, ['id' => $user->id, 'p' => 'sandi-baru-1']],
+            [self::UPDATE, ['id' => $user->id, 'u' => 'budi', 'r' => 'SUPER_ADMIN']],
+            [self::CREATE, ['u' => 'penyusup', 'r' => 'ADMIN', 'p' => 'sandi-baru-1']],
+        ];
+        $before = $user->fresh()->getAttributes();
+        foreach ($steps as [$query, $variables]) {
+            $this->ask($query, $variables, $headers)->assertGraphQLErrorMessage('Password Anda salah.');
+            $this->ask($query, $variables + ['m' => 'salah'], $headers)->assertGraphQLErrorMessage('Password Anda salah.');
+        }
+        for ($i = 0; $i < 4; $i++) {
+            $this->ask(self::DELETE, ['id' => $user->id, 'p' => 'salah'], $headers)->assertGraphQLErrorMessage('Password Anda salah.');
+        }
+        // Setelah 10 kali salah, password yang benar pun harus menunggu.
+        $this->ask(self::DELETE, ['id' => $user->id, 'p' => 'password'], $headers)
+            ->assertGraphQLErrorMessage('Terlalu banyak percobaan. Tunggu satu menit.');
+        $this->assertSame($before, $user->fresh()->getAttributes());
+        $this->assertSame(2, User::count());
     }
 
     public function test_disabled_account_is_locked_out_until_enabled(): void
