@@ -80,6 +80,7 @@ location ~ \.php$ {
 | `admin` | Hanya akun berperan `user` |
 | `user` | Tidak ada |
 
+- Pendaftaran umum ditutup; akun baru dibuat dari halaman Pengguna. Untuk pemasangan baru, akun pertama dibuat seeder (`SEED_PASSWORD`).
 - Akun sendiri diubah lewat Profil. Akun pemilik trading (`TRADING_USERNAME`) tidak bisa diubah orang lain.
 - Akun nonaktif langsung keluar dan tidak bisa login, tetapi datanya tetap ada.
 - Mengganti password orang lain, mengubah peran, membuat admin, dan menghapus akun meminta password Anda sendiri.
