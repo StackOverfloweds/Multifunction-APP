@@ -6,22 +6,14 @@ use App\Models\User;
 
 class AuthTest extends GraphQLTestCase
 {
-    private const REGISTER = 'mutation ($u: String!, $p: String!) { register(username: $u, password: $p, passwordConfirmation: $p) { token user { username role } } }';
-
-    public function test_register_then_me(): void
+    public function test_public_registration_is_closed(): void
     {
-        $data = $this->ask(self::REGISTER, ['u' => 'Budi', 'p' => 'rahasia123'])->assertGraphQLErrorFree()->json('data.register');
-        $this->assertSame(['username' => 'budi', 'role' => 'USER'], $data['user']);
-
-        $this->ask('{ me { username } }', [], ['Authorization' => "Bearer {$data['token']}"])
-            ->assertJsonPath('data.me.username', 'budi');
-    }
-
-    public function test_username_is_unique_regardless_of_case(): void
-    {
-        User::factory()->create(['username' => 'budi']);
-        $this->ask(self::REGISTER, ['u' => 'BUDI', 'p' => 'rahasia123'])->assertJsonPath('data.register', null);
-        $this->assertSame(1, User::count());
+        $this->ask('mutation { register(username: "budi", password: "rahasia123", passwordConfirmation: "rahasia123") { token } }')
+            ->assertJsonPath('data', null);
+        $this->ask('mutation { createUser(username: "budi", role: USER, password: "rahasia123") { id } }')
+            ->assertGraphQLErrorMessage('Unauthenticated.');
+        $this->post('/register', ['username' => 'budi', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'])->assertNotFound();
+        $this->assertSame(0, User::count());
     }
 
     public function test_wrong_password_has_a_readable_message(): void
