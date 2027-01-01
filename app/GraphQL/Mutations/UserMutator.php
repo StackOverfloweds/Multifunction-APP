@@ -8,6 +8,7 @@ use GraphQL\Error\Error;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -20,6 +21,9 @@ class UserMutator
     {
         $actor = auth('api')->user();
         $this->mayGrant($actor, $args['role']);
+        if ($args['role'] !== 'user') {
+            $this->confirm($args);
+        }
         $data = $this->validate($this->clean($args), $this->rules() + ['password' => ['required', 'min:8']]);
 
         $user = User::create(['password' => Hash::make($data['password']), 'role' => $args['role']] + $data);
@@ -32,6 +36,9 @@ class UserMutator
     {
         return $this->change($args['id'], 'diubah', function (User $user, User $actor) use ($args) {
             $this->mayGrant($actor, $args['role']);
+            if ($args['role'] !== $user->role) {
+                $this->confirm($args);
+            }
             $user->fill($this->validate($this->clean($args), $this->rules($user)) + ['role' => $args['role']]);
             if ($user->isDirty('email')) {
                 $user->email_verified_at = null;
@@ -45,7 +52,10 @@ class UserMutator
     {
         $data = $this->validate($args, ['password' => ['required', 'min:8']]);
 
-        return $this->change($args['id'], 'diganti password-nya', fn (User $user) => $user->update(['password' => Hash::make($data['password'])]));
+        return $this->change($args['id'], 'diganti password-nya', function (User $user) use ($args, $data) {
+            $this->confirm($args);
+            $user->update(['password' => Hash::make($data['password'])]);
+        });
     }
 
     public function active($_, array $args): User
@@ -56,11 +66,9 @@ class UserMutator
 
     public function delete($_, array $args): bool
     {
-        if (! Hash::check($args['password'], auth('api')->user()->password)) {
-            throw new Error('Password Anda salah.');
-        }
         $paths = [];
-        $user = $this->change($args['id'], 'dihapus', function (User $user) use (&$paths) {
+        $user = $this->change($args['id'], 'dihapus', function (User $user) use ($args, &$paths) {
+            $this->confirm(['myPassword' => $args['password']]);
             $paths = $user->erase();
         });
         $user->eraseFiles($paths);
@@ -86,6 +94,20 @@ class UserMutator
         $this->note($actor, $what, $user);
 
         return $user;
+    }
+
+    /** Sesi admin yang dicuri saja tidak cukup untuk mengambil alih akun atau membuat admin baru. */
+    private function confirm(array $args): void
+    {
+        $me = auth('api')->user();
+        $key = "password-admin:{$me->id}";
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            throw new Error('Terlalu banyak percobaan. Tunggu satu menit.');
+        }
+        if (! Hash::check($args['myPassword'] ?? '', $me->password)) {
+            RateLimiter::hit($key);
+            throw new Error('Password Anda salah.');
+        }
     }
 
     private function mayGrant(User $actor, string $role): void

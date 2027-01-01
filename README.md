@@ -82,6 +82,7 @@ location ~ \.php$ {
 
 - Akun sendiri diubah lewat Profil. Akun pemilik trading (`TRADING_USERNAME`) tidak bisa diubah orang lain.
 - Akun nonaktif langsung keluar dan tidak bisa login, tetapi datanya tetap ada.
+- Mengganti password orang lain, mengubah peran, membuat admin, dan menghapus akun meminta password Anda sendiri.
 - Setiap perubahan dicatat di `storage/logs`.
 
 ---
