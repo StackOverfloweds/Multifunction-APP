@@ -10,13 +10,11 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Proyek di halaman depan, diambil dari GitHub dan terbuka untuk umum: repo yang di-pin, ditambah repo private
- * bertopik "portfolio", karena GitHub tidak mengizinkan repo private di-pin.
+ * Proyek di halaman depan, diambil dari GitHub dan terbuka untuk umum: repo milik sendiri yang diberi bintang,
+ * publik maupun private. Bintang terbaru tampil lebih dulu.
  */
 class PortfolioController extends Controller
 {
-    private const TOPIC = 'portfolio';
-
     private const FRESH_SECONDS = 300;
 
     /** Bila GitHub tidak bisa dihubungi, salinan terakhir dipakai paling lama seminggu. */
@@ -28,10 +26,7 @@ class PortfolioController extends Controller
             login name avatarUrl(size: 192) url createdAt
             publicRepositories: repositories(privacy: PUBLIC, ownerAffiliations: [OWNER]) { totalCount }
             contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } }
-            pinnedItems(first: 6, types: [REPOSITORY]) { nodes { ...project } }
-            repositories(first: 100, privacy: PRIVATE, ownerAffiliations: [OWNER], orderBy: {field: PUSHED_AT, direction: DESC}) {
-              nodes { ...project repositoryTopics(first: 20) { nodes { topic { name } } } }
-            }
+            starredRepositories(ownedByViewer: true, first: 100, orderBy: {field: STARRED_AT, direction: DESC}) { nodes { ...project } }
           }
         }
         fragment project on Repository {
@@ -70,10 +65,9 @@ class PortfolioController extends Controller
             throw new RuntimeException("HTTP {$response->status()} ".($response->json('errors.0.message') ?? $response->json('message') ?? ''));
         }
 
-        $marked = array_filter($viewer['repositories']['nodes'],
-            fn (array $repo) => in_array(self::TOPIC, array_column(array_column($repo['repositoryTopics']['nodes'], 'topic'), 'name'), true));
-        $projects = array_map($this->project(...), [...array_filter($viewer['pinnedItems']['nodes']), ...$marked]);
-        usort($projects, fn (array $a, array $b) => $b['created_at'] <=> $a['created_at']);
+        // Repo bernama sama dengan akunnya hanya berisi README profil, bukan proyek.
+        $starred = array_filter($viewer['starredRepositories']['nodes'], fn (array $repo) => strcasecmp($repo['name'], $viewer['login']) !== 0);
+        $projects = array_map($this->project(...), array_values($starred));
 
         return [
             'profile' => [
