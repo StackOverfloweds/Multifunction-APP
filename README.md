@@ -96,6 +96,8 @@ location ~ \.php$ {
 - repo **private** tampil bila diberi topik `portfolio`, karena GitHub tidak mengizinkannya di-pin. Yang terlihat hanya nama,
   deskripsi, bahasa, tanggal, dan alamat website-nya; tautan repo tidak pernah dikirim.
 
+Jawabannya juga memuat porsi tiap bahasa, jumlah repo publik, dan kontribusi per hari selama setahun terakhir.
+
 Butuh `GITHUB_TOKEN` di `.env`: fine-grained token untuk semua repo dengan izin **Metadata: Read-only**.
 
 ---
