@@ -34,6 +34,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    // Token baca saja (Metadata: read) untuk halaman depan; lihat PortfolioController.
+    'github' => ['token' => env('GITHUB_TOKEN')],
+
     'trading' => [
         'url' => env('TRADING_BOT_URL'),
         'token' => env('TRADING_BOT_TOKEN'),

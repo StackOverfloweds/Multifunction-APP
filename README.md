@@ -88,6 +88,18 @@ location ~ \.php$ {
 
 ---
 
+## 🏆 Halaman Depan
+
+`GET /api/portfolio` terbuka untuk umum dan mengikuti GitHub paling lambat 5 menit:
+
+- repo **publik** tampil bila di-pin di profil GitHub (maksimal 6);
+- repo **private** tampil bila diberi topik `portfolio`, karena GitHub tidak mengizinkannya di-pin. Yang terlihat hanya nama,
+  deskripsi, bahasa, tanggal, dan alamat website-nya; tautan repo tidak pernah dikirim.
+
+Butuh `GITHUB_TOKEN` di `.env`: fine-grained token untuk semua repo dengan izin **Metadata: Read-only**.
+
+---
+
 ## 🌿 Branching Strategy
 
 - **`main`**: Branch production stabil (terintegrasi Auto-Deploy ke server).
