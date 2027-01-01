@@ -72,6 +72,20 @@ location ~ \.php$ {
 
 ---
 
+## 👥 Kelola Pengguna
+
+| Peran | Yang bisa dikelola |
+|---|---|
+| `super_admin` | Semua akun |
+| `admin` | Hanya akun berperan `user` |
+| `user` | Tidak ada |
+
+- Akun sendiri diubah lewat Profil. Akun pemilik trading (`TRADING_USERNAME`) tidak bisa diubah orang lain.
+- Akun nonaktif langsung keluar dan tidak bisa login, tetapi datanya tetap ada.
+- Setiap perubahan dicatat di `storage/logs`.
+
+---
+
 ## 🌿 Branching Strategy
 
 - **`main`**: Branch production stabil (terintegrasi Auto-Deploy ke server).

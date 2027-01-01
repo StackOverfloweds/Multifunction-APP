@@ -28,7 +28,7 @@ class EnsureSessionActive
             $userId = $payload->get('sub');
 
             $user = auth('api')->user();
-            if ($user && ! hash_equals($user->passwordMark(), (string) $payload->get('pwd'))) {
+            if ($user && ($user->isDisabled() || ! hash_equals($user->passwordMark(), (string) $payload->get('pwd')))) {
                 return $this->ended();
             }
 
