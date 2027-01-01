@@ -9,7 +9,7 @@ class AuthTest extends GraphQLTestCase
     public function test_public_registration_is_closed(): void
     {
         $this->ask('mutation { register(username: "budi", password: "rahasia123", passwordConfirmation: "rahasia123") { token } }')
-            ->assertJsonPath('data', null);
+            ->assertGraphQLErrorMessage('Pendaftaran ditutup. Minta admin membuatkan akun.');
         $this->ask('mutation { createUser(username: "budi", role: USER, password: "rahasia123") { id } }')
             ->assertGraphQLErrorMessage('Unauthenticated.');
         $this->post('/register', ['username' => 'budi', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'])->assertNotFound();
