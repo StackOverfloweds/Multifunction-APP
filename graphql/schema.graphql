@@ -140,8 +140,9 @@ type Query {
 }
 
 type Mutation {
+    "Selalu ditolak; masih ada hanya untuk tampilan versi lama."
     register(username: String!, email: String, password: String!, passwordConfirmation: String!): AuthPayload
-        @throttle(maxAttempts: 10, prefix: "register")
+        @deprecated(reason: "Pendaftaran umum ditutup. Admin memakai createUser.")
         @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@register")
 
     login(username: String!, password: String!): AuthPayload

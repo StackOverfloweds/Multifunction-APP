@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AIEngineerController;
+use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\ServerMetricsController;
 use App\Http\Controllers\ServiceStatusController;
 use App\Http\Controllers\StorageController;
@@ -21,10 +22,13 @@ use Illuminate\Support\Facades\Route;
 |   - file downloads -> StreamedResponse (binary)
 |   - AI message streaming -> Server-Sent Events (token-by-token streaming)
 |
-| All endpoints defined here use the auth:api (JWT) middleware,
+| All endpoints defined here, except /portfolio, use the auth:api (JWT) middleware,
 | NOT the auth (session) middleware used in the previous version.
 |
 */
+
+// Halaman depan, satu-satunya jalur di sini yang terbuka tanpa login.
+Route::get('/portfolio', PortfolioController::class)->middleware('throttle:60,1');
 
 Route::middleware('auth:api')->group(function () {
     Route::get('/storage/{id}/download', [StorageController::class, 'download'])
