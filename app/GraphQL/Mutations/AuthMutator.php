@@ -4,9 +4,7 @@ namespace App\GraphQL\Mutations;
 
 use App\Models\User;
 use GraphQL\Error\Error;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthMutator
@@ -44,35 +42,6 @@ class AuthMutator
                 'issued_at' => now()->toIso8601String(),
             ])
         ));
-    }
-
-    public function register($_, array $args): array
-    {
-        // Disamakan sebelum diperiksa, agar "Budi" tidak lolos saat "budi" sudah ada.
-        $args['username'] = strtolower($args['username']);
-
-        $validator = Validator::make($args, [
-            'username' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username'],
-            'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
-            'passwordConfirmation' => ['required', 'same:password'],
-        ]);
-
-        if ($validator->fails()) {
-            throw new Error($validator->errors()->first());
-        }
-
-        $user = User::create([
-            'username' => $args['username'],
-            'email' => $args['email'] ?? null,
-            'password' => Hash::make($args['password']),
-            'role' => 'user', // default role untuk pendaftar baru, sama seperti RegisteredUserController lama
-        ]);
-
-        $token = JWTAuth::fromUser($user);
-        $this->storeSession($token, $user);
-
-        return $this->buildPayload($token, $user);
     }
 
     public function login($_, array $args): array
