@@ -15,7 +15,7 @@ use Throwable;
  */
 class PortfolioController extends Controller
 {
-    private const FRESH_SECONDS = 300;
+    private const FRESH_SECONDS = 60;
 
     /** Bila GitHub tidak bisa dihubungi, salinan terakhir dipakai paling lama seminggu. */
     private const KEEP_SECONDS = 7 * 86400;
