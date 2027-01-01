@@ -23,6 +23,27 @@ type AuthPayload {
     user: User!
 }
 
+# ---------- Kelola pengguna (admin dan super admin) ----------
+
+type ManagedUser {
+    id: ID!
+    username: String!
+    email: String
+    role: UserRole!
+    disabled: Boolean! @method(name: "isDisabled")
+    filesCount: Int! @count(relation: "files")
+    "Boleh diubah oleh yang sedang login. Akun sendiri selalu false; ubah lewat Profil."
+    manageable: Boolean! @field(resolver: "App\\GraphQL\\Queries\\UserQuery@manageable")
+    createdAt: DateTime! @rename(attribute: "created_at")
+}
+
+type ManagedUserPaginator {
+    data: [ManagedUser!]!
+    total: Int!
+    currentPage: Int!
+    lastPage: Int!
+}
+
 # ---------- Storage Management (FileStorage + Folder) ----------
 
 type FileStorage {
@@ -101,6 +122,10 @@ type Query {
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Queries\\StorageQuery@files")
 
+    users(search: String, role: UserRole, page: Int, first: Int): ManagedUserPaginator!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Queries\\UserQuery@users")
+
     folderTree: [FolderTreeItem!]!
         @guard(with: ["api"])
         @field(resolver: "App\\GraphQL\\Queries\\FolderQuery@tree")
@@ -147,6 +172,31 @@ type Mutation {
         @guard(with: ["api"])
         @throttle(maxAttempts: 10, prefix: "password")
         @field(resolver: "App\\GraphQL\\Mutations\\ProfileMutator@delete")
+
+    # --- Kelola pengguna ---
+    createUser(username: String!, email: String, role: UserRole!, password: String!): ManagedUser!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@create")
+
+    updateUser(id: ID!, username: String!, email: String, role: UserRole!): ManagedUser!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@update")
+
+    "Mengakhiri semua sesi pengguna itu."
+    resetUserPassword(id: ID!, password: String!): ManagedUser!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@password")
+
+    "Akun nonaktif langsung keluar dan tidak bisa login; datanya tetap ada."
+    setUserActive(id: ID!, active: Boolean!): ManagedUser!
+        @guard(with: ["api"])
+        @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@active")
+
+    "Menghapus akun beserta datanya. password = password admin yang sedang login."
+    deleteUser(id: ID!, password: String!): Boolean!
+        @guard(with: ["api"])
+        @throttle(maxAttempts: 10, prefix: "password")
+        @field(resolver: "App\\GraphQL\\Mutations\\UserMutator@delete")
 
     # --- Folder (setara FolderController) ---
     createFolder(name: String!, parentId: ID): Folder!
