@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Concerns\HasConversations;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -31,6 +32,7 @@ class User extends Authenticatable implements JWTSubject
     {
         return [
             'email_verified_at' => 'datetime',
+            'disabled_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -58,6 +60,46 @@ class User extends Authenticatable implements JWTSubject
      {
         return $this->role === 'user';
      }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    /** Boleh membuka halaman kelola pengguna. */
+    public function managesUsers(): bool
+    {
+        return ! $this->isDisabled() && ($this->isSuperAdmin() || $this->isAdmin());
+    }
+
+    /**
+     * Super admin mengelola semua akun, admin hanya akun berperan user. Akun sendiri diubah lewat Profil,
+     * dan akun pemilik trading tidak bisa diambil alih siapa pun karena mengendalikan uang sungguhan.
+     */
+    public function canManage(User $user): bool
+    {
+        return $this->managesUsers() && ! $this->is($user) && ! $user->canTrade()
+            && ($this->isSuperAdmin() || $user->isUser());
+    }
+
+    /** Menghapus akun dan semua datanya dari database; panggil di dalam transaksi, lalu eraseFiles() sesudahnya. */
+    public function erase(): array
+    {
+        $paths = $this->files()->pluck('file_path')->all();
+        foreach ($this->conversations()->get() as $conversation) {
+            $conversation->messages()->delete();
+            $conversation->delete();
+        }
+        $this->delete(); // file dan folder ikut terhapus dari database
+
+        return $paths;
+    }
+
+    public function eraseFiles(array $paths): void
+    {
+        Storage::delete($paths);
+        Storage::deleteDirectory("storage/temp/{$this->id}");
+    }
 
     public function files () {
         return $this->hasMany(FileStorage::class);
